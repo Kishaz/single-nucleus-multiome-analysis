@@ -1,0 +1,516 @@
+# =============================================================================
+# analysis_settings.yml — single source of truth for analysis parameters
+# =============================================================================
+# Every script reads parameters from here. No parameter is hard-coded in a
+# script body. Changing a value here invalidates the dependent {targets} nodes.
+#
+# Last reviewed: 2026-09-05
+# =============================================================================
+
+project:
+  name: prostate_multiome
+  genome_build: GRCh38
+  ensembl_annotation: EnsDb.Hsapiens.v86
+  bsgenome: BSgenome.Hsapiens.UCSC.hg38
+  random_seed: 42
+
+# --- Upstream provenance, recovered from H5 attributes + fragment headers ----
+# Recovered 2026-09-05 by R/03_check_multiome_files.R. Identical for all 11 samples.
+upstream:
+  pipeline: cellranger-arc
+  pipeline_version: cellranger-arc-2.0.2
+  chemistry: ARC-737K-arc-v1
+  reference_name: refdata-cellranger-arc-GRCh38-2024-A
+  reference_version: 2024-A
+  reference_fasta_sha1: b6f131840f9f337e7b858c3d1e89d7ce0321b243
+  reference_gtf_sha1: 095eda2804bbb2df4dfcbdda4447659687ec73a6
+  original_reference_path: /projects/yates_lab_hpc/sam/smwambu1/singlecell/ref/refdata-cellranger-arc-GRCh38-2024-A
+  # Run-level outputs NOT available locally; see metadata/upstream_availability.md
+  web_summary_available: false
+  per_barcode_metrics_available: false
+  raw_matrix_available: false
+  bam_available: false
+  fastq_available: false
+  # RULE: if FASTQs are recovered, reprocess ALL 11 samples with one CellRanger
+  # ARC version and one reference, or reprocess none. Mixing newly processed
+  # samples with the existing matrices would confound reference version with
+  # sample identity.
+  reprocess_policy: all_samples_or_none
+  reprocess_target_version: cellranger-arc-2.2
+  reprocess_target_reference: GRCh38-2024-A
+
+# --- Quality control -------------------------------------------------------
+# Per-sample thresholds live in config/qc_thresholds.csv and are set BLIND to
+# Gleason status (see R/06_apply_quality_filters.R). The values below are only
+# the outer sanity rails applied before per-sample thresholds are chosen.
+qc:
+  blind_to_clinical_labels: true
+  outer_rails:
+    min_rna_counts: 200
+    min_rna_features: 100
+    max_mitochondrial_percent: 25
+    min_atac_fragments: 500
+    min_tss_enrichment: 1
+    max_nucleosome_signal: 4
+  mitochondrial_pattern: "^MT-"
+  ribosomal_pattern: "^RP[SL]"
+  # Signac guidance: FRiP below ~0.15-0.20 is a warning signal, used as a
+  # diagnostic rather than an automatic per-nucleus exclusion rule.
+  frip_warning_threshold: 0.15
+
+# --- Ambient RNA -----------------------------------------------------------
+# Raw droplet matrices are unavailable for the tumors, so empty-droplet based
+# methods cannot be applied in their ideal form. DecontX is run as a
+# DIAGNOSTIC. Primary counts are NOT replaced unless contamination is
+# substantial and that decision is recorded here.
+ambient_rna:
+  method: decontX
+  use_corrected_counts_as_primary: false
+  contamination_concern_threshold: 0.20
+  # DECIDED 2026-09-05 by R/07. Overall median DecontX contamination = 0.095,
+  # below the 0.20 concern threshold. Critically, prostate epithelial mRNA
+  # (KLK3/KLK2/MSMB/ACPP/NKX3-1) inside immune-like nuclei was at most 0.4% of
+  # the transcriptome in any patient, so the failure mode that would corrupt
+  # the sparse immune compartments is not occurring. Primary counts unchanged.
+  # Corrected counts are cached in results/qc/_decontx_cache/ for the
+  # sensitivity re-run.
+  decision: KEEP_ORIGINAL_COUNTS
+  decision_date: 2026-09-05
+  observed_median_contamination: 0.095
+  diagnostic_marker_sets:
+    epithelial_in_immune: [KLK3, KLK2, MSMB, ACPP, NKX3-1]
+    immune_in_epithelial: [PTPRC, CD3E, CD68, LYZ]
+
+# --- Doublets --------------------------------------------------------------
+# Both modalities are used. Consensus categories:
+#   singlet_supported / doublet_supported / doublet_uncertain
+# Only doublet_supported is removed; doublet_uncertain is retained and flagged.
+doublets:
+  # Run PER PATIENT, never after merging patients. Both modalities contribute;
+  # scores are retained, not just the exclusion decision.
+  rna_method: scDblFinder
+  atac_method: ArchR_doublet_score
+  atac_fallback: scDblFinder_sparse_aggregated_features
+  remove: [doublet_supported]
+  flag_for_sensitivity: [doublet_uncertain]
+
+# --- Common ATAC peak set --------------------------------------------------
+# CRITICAL: CellRanger defined peaks independently per run. Observed peak
+# counts range 21,822 (TU12) to 107,223 (TU7) - a 4.9x range. The per-run peak
+# sets are therefore NEVER used as the feature space for cross-patient
+# differential accessibility.
+peaks:
+  # ArchR addReproduciblePeakSet() with MACS is the primary route: it builds
+  # sample-aware pseudobulk coverages and a reproducible union peak set.
+  # Signac is used for the paired RNA/ATAC object, chromVAR, LinkPeaks and tracks.
+  primary_tool: ArchR_addReproduciblePeakSet
+  caller: MACS3
+  macs_version: 3.0.4
+  # Left unset on purpose: this file is in the public tree and an absolute
+  # path here published a username. R/09 falls back to whatever macs3 is on
+  # PATH, so a clone still runs. Set it to pin a particular binary.
+  macs_path:
+  secondary_tool: Signac
+  call_peaks_by: malignant_epithelial_pseudobulk_per_patient
+  min_nuclei_for_peak_calling: 100
+  use_gleason_labels_when_building: false   # must remain false
+  remove_blacklist: true
+  blacklist_file: data/references/blacklist/hg38-blacklist.v2.bed
+  keep_standard_chromosomes_only: true
+  remove_chrM: true
+  min_patients_reproducible: 2
+  flag_single_patient_peaks: true
+
+# --- Dimensionality reduction ----------------------------------------------
+dimreduc:
+  rna_n_variable_features: 3000
+  rna_n_pcs: 50
+  atac_tfidf_method: 3
+  atac_min_cutoff: "q5"
+  atac_n_lsi: 50
+  # LSI component 1 is inspected for depth correlation and dropped if it
+  # primarily captures sequencing depth (standard Seurat/Signac practice).
+  # Lowered from 0.75 to 0.50 on 2026-09-05: LSI component 1 showed r = -0.73
+  # with sequencing depth, i.e. it substantially captures depth, but sat just
+  # under the original threshold and was wrongly retained. 0.50 drops component
+  # 1 only (component 3, r = 0.33, is retained) and matches the usual Signac
+  # convention of excluding the first LSI dimension.
+  atac_lsi_depth_cor_threshold: 0.50
+  build_both_embeddings: true
+  embeddings: [wnn_unadjusted, wnn_sample_aligned]
+  sample_alignment_method: harmony
+  # DECIDED 2026-09-05 by R/11, on evidence rather than by default.
+  # The uncorrected WNN is almost entirely patient-separated: 36 clusters, 19 of
+  # them >80% a single patient, median maximum patient fraction 0.953. Clustering
+  # on it would yield per-patient clusters and make cell-type annotation
+  # impossible. The Harmony-aligned WNN gives 30 clusters, 4 single-patient,
+  # median 0.388.
+  # The aligned embedding is therefore used for CLUSTERING AND ANNOTATION ONLY.
+  # Both embeddings are retained and shown side by side in the QC figure. No
+  # differential test uses either: R/21 and R/22 aggregate RAW counts.
+  clustering_embedding: wnn_sample_aligned
+  clustering_embedding_rationale: uncorrected_embedding_is_patient_separated
+  # Integrated/corrected values are for visualisation and annotation ONLY.
+  integrated_values_allowed_in_inference: false
+
+# --- Statistics ------------------------------------------------------------
+# --- Cohorts ----------------------------------------------------------------
+cohorts:
+  # The comparison the paper makes: the ten men with Gleason 3+4 or 4+3
+  # disease, five of each grade.
+  primary: gleason7_all_races
+
+# --- Analysis populations ---------------------------------------------------
+populations:
+  # Primary population is epithelial nuclei AS ANNOTATED. Because pseudobulk is
+  # built PER CELL TYPE (below), luminal, basal and club lineages are never
+  # mixed into one aggregate; each is tested in its own right.
+  primary: all_epithelial
+  primary_epithelial_types: [luminal_epithelial_KLK3, basal_epithelial, club_epithelial]
+  # luminal_epithelial_KLK3 is the headline compartment: 20,672 nuclei, and the
+  # only epithelial type clearing the inference threshold in all 7 discovery
+  # patients. basal_epithelial is descriptive (4 vs 2 patients).
+  headline_compartment: luminal_epithelial_KLK3
+  pseudobulk_grouping: [sample_id, cell_type_reviewed]
+  # Malignancy-definition sensitivity analyses are dropped with the malignancy
+  # analysis itself.
+  malignancy_sensitivity: false
+
+statistics:
+  biological_replicate_unit: patient      # never cell
+  primary_de_method: edgeR_quasi_likelihood      # glmQLFit(robust = TRUE)
+  sensitivity_de_method: DESeq2
+  primary_da_method: edgeR_quasi_likelihood
+  sensitivity_da_method: limma_voom
+  # Cell-level Wilcoxon (Seurat FindMarkers) is NOT primary evidence for either
+  # modality; the biological replicate is the patient.
+  cell_level_tests_are_primary_evidence: false
+  pathway_method: fgsea
+  # Genes are ranked by the signed quasi-likelihood statistic,
+  # sign(logFC) * sqrt(F); ranking by sign(logFC) * -log10(p) is the
+  # sensitivity analysis (results/tables/pathway_ranking_sensitivity.csv).
+  pathway_ranking_statistic: signed_sqrt_F
+  pathway_ranking_sensitivity: signed_log10_p
+  pathway_min_set_size: 15
+  pathway_max_set_size: 500
+  pathway_annotation_tool: clusterProfiler
+  pathway_collections: [MSigDB_Hallmark, Reactome, GO_BP, curated_prostate]
+  primary_design: "~ gleason_group"
+  # Race-adjusted model is a SENSITIVITY analysis, not primary: at 5 vs 5
+  # with three EA patients it costs a degree of freedom the design can
+  # ill afford. The column is self_reported_race.
+  race_sensitivity_design: "~ gleason_group + self_reported_race"
+  fdr_significant: 0.05
+  fdr_suggestive_upper: 0.10              # labeled "suggestive", never "significant"
+  composition_primary_method: propeller
+  composition_sensitivity_method: scCODA
+  # Compartments with too few nuclei per patient are DESCRIPTIVE only.
+  min_cells_per_patient_for_inference: 20
+  min_patients_per_group_for_inference: 3
+
+# --- Robustness (mandatory, per plan section 29) ---------------------------
+robustness:
+  leave_one_patient_out: true
+  tu7_exclusion_analysis: true            # TU7 dominates the epithelial pool
+  qc_threshold_sensitivity: [primary, strict]
+  de_method_sensitivity: [edgeR, DESeq2]
+  covariate_sensitivity: [unadjusted, age_adjusted, stage_adjusted]
+  sign_flip_disqualifies_robustness: true
+
+# --- Malignant-cell identification -----------------------------------------
+# No single expression-only CNV caller is reliable in every setting, so
+# malignancy requires converging evidence, and nuclei are allowed to remain
+# unresolved rather than being forced into a binary call.
+malignancy:
+  # =========================================================================
+  # DECIDED 2026-09-06: MALIGNANT-CELL IDENTIFICATION IS NOT PART OF THE
+  # MANUSCRIPT. Epithelial compartments are analyzed as annotated.
+  #
+  # Evidence (results/investigations/malignancy_caller_concordance.csv):
+  #   CopyKAT and SCEVAN agree at close to chance level. Median Cohen's kappa
+  #   0.092, the five lowest patients running from 0.000 to 0.079.
+  #   Disagreement is large and inconsistent in direction: on one patient the
+  #   callers agree on 87.6% of nuclei but chance agreement is 87.3%, because
+  #   both call almost everything malignant; on another CopyKAT calls 9.8%
+  #   malignant and SCEVAN 72.7%. CopyKAT called one patient entirely diploid
+  #   without erroring. That patient therefore received zero
+  #   malignant_supported nuclei, which would have left one arm with two
+  #   contributing patients, below the three-per-group minimum. The values per
+  #   patient are in the concordance table named above, which is not published.
+  #
+  # Interpretation: intermediate-grade primary prostate cancer has a quiet
+  # copy-number landscape and these are single nuclei, so expression-only CNV
+  # callers have little signal to work with. This is a property of the tumor
+  # type and assay, not a processing failure.
+  #
+  # Numbat (allele-aware) is not pursued: it requires BAM/allelic data that is
+  # not available, and the decision is to drop malignancy rather than block on
+  # recovering it.
+  #
+  # The scripts and results are RETAINED as the documented justification for
+  # this decision and belong in Methods/Supplement, not in the results.
+  # =========================================================================
+  used_in_manuscript: false
+  decision: DROP_MALIGNANCY_ANALYSE_EPITHELIUM_AS_ANNOTATED
+  decision_date: 2026-09-06
+  # Recorded here as the evidence behind the decision; the authoritative,
+  # per-patient values are in results/investigations/malignancy_caller_concordance.csv.
+  median_cohens_kappa_observed: 0.092
+  primary_tool: CopyKAT
+  confirmation_tool: SCEVAN
+  tertiary_tool: inferCNV
+  # Numbat is allele-aware and materially stronger, but needs BAM/allelic data.
+  # Enable ONLY if the run-level outputs in metadata/upstream_availability.md are recovered.
+  numbat_enabled: false
+  numbat_requires: BAM_or_allelic_data
+  required_evidence: [epithelial_identity, copykat_call, scevan_call, known_prostate_cnv_pattern]
+  categories: [malignant_supported, nonmalignant_supported, malignancy_uncertain]
+  # Superseded by populations: below. Retained to describe what the diagnostic did.
+  primary_analysis_population: NOT_USED
+  # Both CNV callers are run SINGLE-CORE. Their multicore paths are not
+  # seed-deterministic: under an identical set.seed(), TU3 returned 1,913
+  # malignant nuclei on one run and 1,903 on another. Exact reproducibility is
+  # required for a published number, so throughput is traded for it.
+  copykat_n_cores: 1
+  scevan_par_cores: 1
+  determinism_verified_by: repeat_run_of_TU1
+
+# --- Motifs and regulatory inference ---------------------------------------
+motifs:
+  # Frozen. The 10x GRCh38-2024-A multiome reference also uses JASPAR 2024.
+  database: JASPAR2024
+  collection: CORE
+  tax_group: vertebrates
+  activity_method: chromVAR
+  # A TF is prioritised only with converging evidence, never on motif alone.
+  tf_required_evidence: [tf_rna_expression, chromvar_activity,
+                         motif_enrichment_in_da_peaks, target_gene_evidence]
+  report_paralogous_families_at_family_level: true
+
+regulatory_network:
+  # Secondary mechanistic layer. Run AFTER the conventional RNA/ATAC results
+  # exist, to test a specific TF hypothesis - never first, and never as a way
+  # to discover what the story should be.
+  tool: SCENICplus
+  stage: secondary
+  run_before_primary_results: false
+
+# --- Signature scoring ------------------------------------------------------
+signature_scoring:
+  # Rank-based within-cell scoring is portable across platforms; a mean-expression
+  # score is not. Single-cell and bulk scoring are NOT the same transformation
+  # and are reported as separate methods.
+  single_cell_method: UCell
+  bulk_method: explicit_zscore_weighted_sum
+  record_missing_genes_per_platform: true
+
+# --- Evidence levels --------------------------------------------------------
+# A candidate reaches the main manuscript only when evidence converges across
+# all three levels.
+evidence_levels:
+  level1_patient_statistics: [rna_pseudobulk_edgeR, atac_pseudobulk_edgeR,
+                              cell_proportions_propeller, patient_level_chromvar]
+  level2_multiomic_mechanism: [motif_enrichment, peak_to_gene_links,
+                               rna_atac_concordance, scenicplus_eregulons]
+  level3_independent_validation: [external_single_cell, external_atac,
+                                  bulk_cohorts, clinical_association]
+  require_all_levels_for_main_text: true
+
+# --- Optional / exploratory only --------------------------------------------
+# Run only when the core biology points to a specific hypothesis. Never run to
+# see what turns up.
+exploratory_tools:
+  cell_communication: [NicheNet, CellChat]
+  trajectory: [Slingshot, Monocle]
+  composition_sensitivity: [scCODA, sccomp]
+  run_only_if_justified: true
+
+# --- Signature freeze ------------------------------------------------------
+# The discovery signature is git-committed BEFORE any validation dataset is
+# touched. After the freeze commit it cannot be modified.
+# Immune substates (R/17 defines them without seeing grade; R/18 tests them).
+# States are discovered, not predetermined: a cluster becomes a state if it is
+# stable, large enough, shared across men, carries its own consistent markers,
+# and is not ambient RNA or doublets. It is named by its own top markers.
+# No rule here uses grade, and no earlier result informs it.
+immune_substates:
+  output_prefix: immune_substate
+  population_label: T cells and myeloid cells
+  labels_file: immune_state_labels.csv      # in config/; labels given after the states were fixed
+  compartments: [t_cell, myeloid]
+  lineage_family:                           # a marker at home outside the family is another lineage's
+    t_cell: [t_cell, myeloid, b_cell]
+    myeloid: [t_cell, myeloid, b_cell]
+  counts: decontx                         # removes ambient RNA from the dominant epithelium
+  n_variable_genes: 2000
+  n_components: 20
+  resolutions: [0.1, 0.2, 0.3, 0.4, 0.5, 0.6, 0.7, 0.8, 0.9, 1.0, 1.1, 1.2]
+  # Genes left out of the variable set: mitochondrial, ribosomal, and genes whose
+  # highest expression in the atlas is in a non-immune compartment (ambient source).
+  exclude_non_immune_genes: true
+  stability:
+    subsample_fraction: 0.8
+    n_subsamples: 50
+    min_median_jaccard: 0.75              # Hennig 2007: >= 0.75 is a stable cluster
+  min_nuclei: 30
+  min_patients: 5                         # men with >= min_nuclei_per_patient in the cluster
+  min_nuclei_per_patient: 3
+  max_patient_share: 0.5                  # no one man may supply more than half
+  markers:
+    fdr: 0.05
+    min_log2fc: 1
+    min_consistent_markers: 10            # up in >= 80% of contributing men
+    consistency_fraction: 0.8
+    # Mitochondrial and ribosomal genes do not characterize a state, so they
+    # are not counted as markers.
+    exclude_pattern: "^MT-|^RP[SL][0-9]"
+    n_name_genes: 3                       # a state is named by its top three markers,
+    name_skip_pattern: "^ENSG|^LINC|-AS[0-9]|^LOC"   # skipping unannotated transcripts
+  max_non_immune_marker_fraction: 0.5     # above this the cluster is ambient or doublets
+  # Resolution: the one giving the most clusters that pass every rule; ties go
+  # to the lower resolution. Clusters that fail are reported as unresolved and
+  # not tested. Every passing cluster is its own state; none are merged.
+  # Chromatin (gene activity of the markers) is reported as a support tier, not
+  # required: per-nucleus ATAC is too sparse to veto a state.
+  grade_test_min_nuclei: 20               # sensitivity: drop men below this in the compartment
+  # Confidence interval for the grade difference in share: the shifts d for
+  # which the exact test of (4+3 minus d) against 3+4, over all 252 ways of
+  # choosing five of the ten men, does not reject at 1 - level. Exact at any n,
+  # unlike a bootstrap with five men per group. Only robust states are shown.
+  ci_level: 0.95
+  ci_step: 0.0005                         # grid step on the share scale
+  # Robustness of the frozen states (R/19, also blind to grade). Each state is
+  # looked for again after changing one setting, and after leaving out each man.
+  # A state is recovered in a rerun if some cluster there, at any resolution in
+  # the grid, matches it with Jaccard >= recovered_jaccard (Hennig 2007: below
+  # 0.5 a cluster has dissolved). It is robust if recovered in at least
+  # min_fraction_recovered of the setting variants AND of the leave-one-out runs.
+  robustness:
+    seeds: [1, 2]
+    n_components: [15, 30]
+    n_variable_genes: [1500, 3000]
+    leave_one_man_out: true
+    recovered_jaccard: 0.5
+    min_fraction_recovered: 0.8
+  # Published states, used ONLY to describe a state after it has been found
+  # (the closest match, hypergeometric on its markers). Never a condition for
+  # being a state.
+  annotation_fdr: 0.05
+  annotation_reference:
+    t_cell:
+      naive_central_memory: [CCR7, SELL, TCF7, LEF1, IL7R, MAL, LTB]
+      cd8_effector_memory_gzmk: [GZMK, CD8A, CD8B, EOMES, CCL5, CST7, CXCR3]
+      cd8_cytotoxic_effector: [GZMB, GNLY, PRF1, FGFBP2, CX3CR1, NKG7, GZMH, KLRG1]
+      exhausted_dysfunctional: [PDCD1, HAVCR2, LAG3, TOX, CXCL13, ENTPD1, LAYN, TIGIT]
+      regulatory: [FOXP3, IL2RA, CTLA4, IKZF2, TNFRSF4, TNFRSF18, BATF]
+      tissue_resident_memory: [ITGAE, ZNF683, CXCR6, ITGA1, CD69, RGS1]
+      th17_mait: [RORC, IL23R, CCR6, KLRB1, SLC4A10, ZBTB16, IL17A]
+      follicular_helper: [CXCR5, IL21, PDCD1, BCL6, ICOS, SH2D1A]
+      nk: [KLRF1, NCAM1, FCGR3A, KLRD1, NCR1, TYROBP, SH2D1B]
+      gamma_delta: [TRDC, TRGC1, TRGC2, TRDV2, TRGV9]
+      proliferating: [MKI67, TOP2A, CENPF, TYMS, NUSAP1, ASPM]
+      interferon_stimulated: [ISG15, IFIT1, IFIT3, MX1, OAS1, IFI6, STAT1]
+      stress_heat_shock: [HSPA1A, HSPA1B, DNAJB1, HSPH1, FOS, JUN]
+    myeloid:
+      lipid_associated_trem2: [TREM2, APOE, APOC1, GPNMB, LPL, SPP1, CD9, FABP5]
+      resident_folr2: [FOLR2, LYVE1, F13A1, SELENOP, MRC1, CD163, STAB1]
+      c1q_macrophage: [C1QA, C1QB, C1QC, APOE, MS4A7, CD14]
+      spp1_macrophage: [SPP1, CXCL8, VEGFA, MMP9, IL1RN]
+      antigen_presenting_mhcii: [HLA-DRA, HLA-DRB1, HLA-DPA1, HLA-DPB1, HLA-DQA1, CD74, CIITA]
+      classical_monocyte: [FCN1, S100A8, S100A9, VCAN, LYZ, CD14, SELL]
+      nonclassical_monocyte: [FCGR3A, CDKN1C, LST1, MS4A7, CX3CR1]
+      inflammatory_il1b: [IL1B, CXCL8, NLRP3, EREG, CCL3, CCL4, PTGS2]
+      interferon_stimulated: [ISG15, IFIT1, IFIT3, CXCL10, CXCL9, GBP1, STAT1]
+      cdc1: [CLEC9A, XCR1, BATF3, IDO1, CADM1]
+      cdc2: [CD1C, FCER1A, CLEC10A, CD1E]
+      mature_regulatory_dc: [LAMP3, CCR7, FSCN1, CCL19, CCL22, IDO1]
+      plasmacytoid_dc: [LILRA4, IL3RA, TCF4, CLEC4C, PLD4]
+      mast: [TPSAB1, TPSB2, CPA3, KIT, HPGDS, MS4A2]
+      proliferating: [MKI67, TOP2A, CENPF, TYMS, NUSAP1, ASPM]
+      stress_heat_shock: [HSPA1A, HSPA1B, DNAJB1, HSPH1, FOS, JUN]
+
+# Tissue cell states (luminal epithelium, fibroblasts, endothelium). Found in the
+# data by exactly the rules of immune_substates, so the two are comparable; no
+# rule here uses grade. Run by the same scripts (R/17-R/20) with STATE_SET set to
+# tissue_states. A cluster's markers are judged against its own lineage family:
+# a marker most expressed in a compartment outside the family counts as ambient
+# RNA or doublets. The epithelial types form one family, so an intermediate
+# luminal state (club- or basal-like) is not mistaken for contamination.
+tissue_states:
+  output_prefix: tissue_state
+  population_label: luminal epithelium, fibroblasts and endothelium
+  labels_file: tissue_state_labels.csv       # in config; labels given after the states were fixed; SORCS2/SERPINE1/THBS1 has no supported label
+  compartments: [luminal_epithelial_KLK3, fibroblast, endothelial]
+  lineage_family:
+    luminal_epithelial_KLK3: [luminal_epithelial_KLK3, luminal_epithelial_KLK4, basal_epithelial,
+                              club_epithelial, hillock_epithelial]
+    fibroblast: [fibroblast]
+    endothelial: [endothelial]
+  counts: decontx
+  n_variable_genes: 2000
+  n_components: 20
+  resolutions: [0.1, 0.2, 0.3, 0.4, 0.5, 0.6, 0.7, 0.8, 0.9, 1.0, 1.1, 1.2]
+  exclude_non_immune_genes: true          # i.e. genes at home outside the lineage family
+  stability:
+    subsample_fraction: 0.8
+    n_subsamples: 50
+    min_median_jaccard: 0.75
+  min_nuclei: 30
+  min_patients: 5
+  min_nuclei_per_patient: 3
+  max_patient_share: 0.5
+  markers:
+    fdr: 0.05
+    min_log2fc: 1
+    min_consistent_markers: 10
+    consistency_fraction: 0.8
+    exclude_pattern: "^MT-|^RP[SL][0-9]"
+    n_name_genes: 3
+    name_skip_pattern: "^ENSG|^LINC|-AS[0-9]|^LOC"
+  max_non_immune_marker_fraction: 0.5     # i.e. markers at home outside the lineage family
+  grade_test_min_nuclei: 20
+  ci_level: 0.95
+  ci_step: 0.0005
+  robustness:
+    seeds: [1, 2]
+    n_components: [15, 30]
+    n_variable_genes: [1500, 3000]
+    leave_one_man_out: true
+    recovered_jaccard: 0.5
+    min_fraction_recovered: 0.8
+  # Published states, used ONLY to describe a state after it has been found.
+  annotation_fdr: 0.05
+  annotation_reference:
+    luminal_epithelial_KLK3:
+      secretory_androgen_responsive: [KLK3, KLK2, ACPP, ACP3, MSMB, NKX3-1, TMPRSS2, FKBP5]
+      club_progenitor_like: [PIGR, LTF, SCGB1A1, KRT7, KRT4, CP, MMP7, PSCA]
+      tumor_associated: [AMACR, ERG, TDRD1, GOLM1, HPN, FOLH1]
+      neuroendocrine: [CHGA, SYP, ENO2, ASCL1, INSM1]
+      hypoxia_glycolysis: [VEGFA, SLC2A1, CA9, PGK1, LDHA, BNIP3, NDRG1, ADM]
+      unfolded_protein_response: [HSPA5, XBP1, DDIT3, ATF4, HERPUD1, SEL1L]
+      proliferating: [MKI67, TOP2A, CENPF, TYMS, NUSAP1, ASPM]
+      interferon_stimulated: [ISG15, IFIT1, IFIT3, MX1, OAS1, IFI6, STAT1]
+      stress_heat_shock: [HSPA1A, HSPA1B, DNAJB1, HSPH1, FOS, JUN, EGR1, ATF3]
+    fibroblast:
+      smooth_muscle_myofibroblast: [ACTA2, MYH11, CNN1, DES, ACTG2, TAGLN, MYL9]
+      inflammatory_fibroblast: [IL6, CXCL12, CFD, C3, CXCL14, DPT, PDGFRA]
+      matrix_fibroblast: [COL1A1, COL1A2, COL3A1, POSTN, FN1, SPARC, COL11A1]
+      pericyte: [RGS5, PDGFRB, KCNJ8, NOTCH3, HIGD1B, MCAM]
+      proliferating: [MKI67, TOP2A, CENPF, TYMS, NUSAP1, ASPM]
+      interferon_stimulated: [ISG15, IFIT1, IFIT3, MX1, OAS1, IFI6, STAT1]
+      stress_heat_shock: [HSPA1A, HSPA1B, DNAJB1, HSPH1, FOS, JUN, EGR1, ATF3]
+    endothelial:
+      arterial: [GJA5, HEY1, EFNB2, SEMA3G, DLL4]
+      venous: [ACKR1, SELP, SELE, NR2F2]
+      capillary: [CA4, RGCC, CD36, KDR, FLT1]
+      tip_angiogenic: [ESM1, APLN, PGF, ANGPT2, KCNE3, INSR]
+      lymphatic: [PROX1, LYVE1, CCL21, TFF3, PDPN]
+      proliferating: [MKI67, TOP2A, CENPF, TYMS, NUSAP1, ASPM]
+      interferon_stimulated: [ISG15, IFIT1, IFIT3, MX1, OAS1, IFI6, STAT1]
+      stress_heat_shock: [HSPA1A, HSPA1B, DNAJB1, HSPH1, FOS, JUN, EGR1, ATF3]
+
+signature_freeze:
+  path: results/tables/gleason43_regulatory_signature.csv
+  frozen: false
+  freeze_commit: null
+  freeze_date: null

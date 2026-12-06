@@ -1,0 +1,43 @@
+id,kind,slug,title
+fig:design,figure,design,"Study design, multiome atlas, and cell states of Gleason 7 prostate cancer"
+fig:candidate_regions,figure,candidate_regions,Evaluation of grade-associated candidate regulatory regions
+fig:spatial,figure,spatial,ADIRF across pathologist-annotated grade in two independently profiled spatial cohorts
+fig:grade_spectrum,figure,grade_spectrum,ADIRF expression across Gleason grade and association with progression
+tab:cohort,table,cohort,Patient characteristics of the study cohort
+tab:candidate_regions,table,candidate_regions,Grade-associated candidate regulatory regions
+sfig:per_patient_qc,supplementary_figure,per_patient_qc,Per-nucleus quality for every patient before filtering
+sfig:qc_filtering,supplementary_figure,qc_filtering,Nuclei excluded by quality control
+sfig:ambient_doublets,supplementary_figure,ambient_doublets,Ambient RNA and doublets
+sfig:nuclei_per_patient,supplementary_figure,nuclei_per_patient,Nuclei per patient and cell type
+sfig:annotation_evidence,supplementary_figure,annotation_evidence,Evidence for each cluster's cell type
+sfig:embedding_choice,supplementary_figure,embedding_choice,Alignment of the embedding on patient
+sfig:immune_state_markers,supplementary_figure,immune_state_markers,The markers each cell state was found by
+sfig:cell_states,supplementary_figure,cell_states,The cell states of the microenvironment and the evidence for them
+sfig:ranked_gene_set_shift,supplementary_figure,ranked_gene_set_shift,The ranked gene-set shift
+sfig:shift_structure,supplementary_figure,shift_structure,Structure of the transcriptional shift
+sfig:shift_associations,supplementary_figure,shift_associations,What the transcriptional shift follows
+sfig:partition_null,supplementary_figure,partition_null,The exhaustive patient-partition null at both tiers
+sfig:leave_one_patient_out,supplementary_figure,leave_one_patient_out,The candidate regions patient by patient
+sfig:patient_covariates,supplementary_figure,patient_covariates,"Patient covariates, sequencing depth and the candidate regions by patient"
+sfig:promoter_baseline,supplementary_figure,promoter_baseline,Promoters among the tested and the differential regions
+sfig:tracks_per_patient,supplementary_figure,tracks_per_patient,Accessibility at two candidate regions by patient
+sfig:other_loci_tracks,supplementary_figure,other_loci_tracks,Accessibility at the other candidate regions
+sfig:spatial_neighbours,supplementary_figure,spatial_neighbours,The 10q23 neighborhood across all six annotated sections
+sfig:candidate_genes_external,supplementary_figure,candidate_genes_external,The candidate genes in the expression cohorts
+sfig:candidate_regions_external,supplementary_figure,candidate_regions_external,The candidate regions in the external chromatin cohorts
+sfig:detection_limits,supplementary_figure,detection_limits,Detection limits
+sfig:outcome,supplementary_figure,outcome,The grade contrast against outcome in independent cohorts
+stab:qc_thresholds,supplementary_table,qc_thresholds,Quality thresholds
+stab:atlas_composition,supplementary_table,atlas_composition,Atlas composition
+stab:state_criteria,supplementary_table,state_criteria,Criteria for a cell functional population clustering
+stab:immune_states,supplementary_table,immune_states,The immune states
+stab:immune_clusters,supplementary_table,immune_clusters,Every immune cluster and what became of it
+stab:tissue_states,supplementary_table,tissue_states,The tissue states
+stab:immune_state_tests,supplementary_table,immune_state_tests,The immune states between the grades
+stab:shift_corrections,supplementary_table,shift_corrections,The shift through successive corrections
+stab:shift_null,supplementary_table,shift_null,The exhaustive patient-partition null for the ranked gene-set shift
+stab:gene_sets_grade_age,supplementary_table,gene_sets_grade_age,Significant gene sets by grade and by age
+stab:signatures,supplementary_table,signatures,Named signatures in the ranked analysis
+stab:null_counts,supplementary_table,null_counts,The exhaustive patient-partition null for the grade comparison
+stab:outcome,supplementary_table,outcome,The candidate genes against outcome
+stab:independent_cohorts,supplementary_table,independent_cohorts,The independent cohorts

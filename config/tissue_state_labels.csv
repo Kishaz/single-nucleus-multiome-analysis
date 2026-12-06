@@ -1,0 +1,10 @@
+cell_type,state,label,canonical_markers,sources
+endothelial,SEMA3G/GJA5/FBLN5,Arterial endothelium,GJA5;SEMA3G;HEY1;DLL4;EFNB2;ACKR1,kalucka2020;vanlandewijck2018;schupp2021
+endothelial,RGCC/EDNRB/P2RY8,Capillary endothelium,RGCC;CA4;PLVAP;GJA5;ACKR1,kalucka2020;vanlandewijck2018
+endothelial,POSTN/PCDH7/TLL1,Venous endothelium (ACKR1+),ACKR1;SELP;SELE;NR2F2;VCAM1;GJA5,thiriot2017;kalucka2020;schupp2021
+fibroblast,CCBE1/STXBP5L/RBFOX3,Smooth muscle cells,MYH11;ACTG2;DES;CNN1;PDGFRA;RGS5,henry2018;muhl2020;vanlandewijck2018
+fibroblast,ITGA5/FLNC/FLNB,ITGA5+ smooth muscle cells,MYH11;ACTG2;ITGA5;DES;CNN1;PDGFRA,henry2018;muhl2020;vanlandewijck2018
+fibroblast,SLC6A1/CCDC102B/PDE1C,Pericytes,RGS5;NOTCH3;PDGFRB;KCNJ8;MYH11;PDGFRA,vanlandewijck2018;muhl2020
+fibroblast,C7/IGF1/LRRTM4,C7+ fibroblasts,C7;PDGFRA;DCN;IGF1;MYH11,muhl2020;buechler2021;henry2018
+fibroblast,CXCL14/COMP/F2R,Matrix fibroblasts (COMP+),COMP;POSTN;CXCL14;SFRP2;PDGFRA;MYH11,buechler2021;muhl2020
+fibroblast,SORCS2/SERPINE1/THBS1,SORCS2+ fibroblasts,,

@@ -1,0 +1,146 @@
+# ---- Data: tracked by metadata/data_manifest.csv (SHA-256), never by git ----
+data/
+!data/README.md
+
+# ---- Large binary / regenerable pipeline artefacts ----
+*.rds
+*.RDS
+*.h5
+*.h5ad
+*.bam
+*.bam.bai
+*.tsv.gz
+*.tbi
+*.fastq.gz
+*.tar
+
+# ---- {targets} store (rebuilt by tar_make) ----
+_targets/
+!_targets.R
+
+# ---- renv library (renv.lock IS tracked) ----
+renv/library/
+renv/local/
+renv/staging/
+renv/python/
+
+# ---- Rendered reports & caches ----
+*.html
+*_cache/
+*_files/
+.quarto/
+!results/figures/**/*.html
+
+# ---- Logs ----
+logs/*
+!logs/.gitkeep
+
+# ---- OS / editor noise ----
+.DS_Store
+.Rhistory
+.Rapp.history
+.Rproj.user/
+*~
+.env
+
+# ---- Pipeline outputs that are regenerated, not versioned ----
+# Caches and heavy objects. Result TABLES, figures and the resource ARE tracked.
+results/_archr/
+results/_objects/
+results/qc/_*_cache/
+results/investigations/_malignancy_cache/
+results/investigations/_copyscat_work/
+results/reproducibility_check/run_*/
+
+# Per-feature result tables: one row per gene, peak or gene set, up to 68 MB
+# each, rewritten in full on every build. They are byte-identical across builds
+# (R/tools/check_reproducibility.R), so git tracks the SUMMARY tables, the
+# .prov.json sidecars and metadata/analysis_registry.csv instead, and these are
+# distributed with the community resource rather than in history.
+results/tables/de_pseudobulk_*.csv
+results/tables/da_pseudobulk_*.csv
+results/tables/chromvar_motif_activity_*.csv
+results/tables/fgsea_*.csv
+results/investigations/de_pseudobulk_*.csv
+results/investigations/fgsea_*.csv
+results/resource/
+# Large QC intermediates (per-nucleus rows; summaries are tracked)
+results/qc/*.csv.gz
+results/qc/*.pdf
+results/tracks/*.bed
+# Diagnostic PDFs written beside the tables (regenerable). Manuscript figures
+# under results/figures/manuscript/ and supplementary/ ARE tracked.
+results/figures/*.pdf
+results/investigations/*.pdf
+
+# Tool droppings. tables.json is NOT one: it is the manuscript build input
+# written by R/36, and it is tracked.
+ArchRLogs/
+Rplots.pdf
+
+# Office lock files (a document open in Word)
+~$*
+
+# ---- Submission bundle: a derived view, rebuilt by R/tools/assemble_submission.R ----
+submission/
+# Dated copies of a bundle, kept by hand so a rebuild cannot wipe them.
+submission_[0-9]*/
+
+# Scratch crops land here when a figure is inspected at native
+# resolution; every real figure lives under results/figures/.
+/*.png
+
+# Python bytecode: never tracked (one .pyc had been committed).
+__pycache__/
+*.pyc
+results/_objects.held/
+
+# multiome_final.rds is kept in git-LFS (see .gitattributes). It is the one
+# output that nothing can put back: gigabytes, so it was excluded here, and
+# the reproducibility snapshot keeps only the cell labels read from it. The
+# directory is unexcluded, its contents re-excluded, then the one file let
+# through - a file cannot be unignored while its directory is excluded.
+!results/_objects/
+results/_objects/*
+!results/_objects/multiome_final.rds
+
+# internal/ is working notes for the authors, not part of the study record.
+# The code availability statement points reviewers at this repository, so
+# anything tracked here is published with it. These notes are not.
+internal/
+
+# Built by R/tools/build_figure_deck.py from committed figures; 40 MB, regenerable.
+results/figures/*.pptx
+
+# Built by R/tools/build_poster.py from committed figures; regenerable.
+manuscript/poster/*.pptx
+
+# A downloaded article, not ours, and a per-build record that changes every run
+Integrating_Multi-Omics_Atlas_to_Uncover_Genetic_a.pdf
+submission_build_internal.txt
+
+# The working copies of figures opened in Inkscape. figures/manual holds the
+# finished file that the manuscript and the bundle take, so a copy here is a
+# second one of the same drawing - about 80 MB of it.
+results/figures/manuscript/edited/
+
+# Trademarked institutional marks. This repository is published with the paper,
+# so the Johns Hopkins and Yates Lab logos are kept out of its history: a mark
+# committed once stays in the history even if a later commit removes it. The
+# figures that use them take them from here at build time.
+assets/logos/
+
+# A deck builder for internal talks, not part of the analysis or the submission.
+R/tools/build_figure_deck_pptx.py
+
+# The public tree this repository publishes at publication, rebuilt by
+# R/tools/check_release_scope.R --assemble.
+public_repo/
+
+# ---- GEO deposit payload: gigabytes of matrices, rebuilt by
+# R/tools/build_geo_deposit.R. The README, the manifest, the checksums and the
+# SAMPLES block ARE tracked; the files that go up the wire are not.
+deposition/geo/upload/
+# GEO's own blank workbooks, kept because NCBI blocks automated download of
+# them; they are NCBI's files, not ours, so they stay out of history.
+deposition/geo/templates/

@@ -1,0 +1,82 @@
+rule,pattern,reason
+allow,_targets.R,"The pipeline definition; it names scripts and targets, no data."
+allow,renv.lock,Package versions. Needed to reproduce the environment.
+allow,LICENSE,
+allow,README.md,
+allow,.gitignore,
+allow,R/*.R,The numbered analysis scripts.
+allow,R/functions/*.R,Shared functions.
+allow,R/tools/build_cohort_wheel.R,A figure panel builder the pipeline calls.
+allow,R/tools/build_fig1_markers.R,A figure panel builder the pipeline calls.
+allow,R/tools/build_fig1_states.R,A figure panel builder the pipeline calls.
+allow,R/tools/build_fig1b_atlas.R,A figure panel builder the pipeline calls.
+allow,R/tools/build_fig2_copynumber.R,A figure panel builder the pipeline calls.
+allow,R/tools/build_fig2_expression.R,A figure panel builder the pipeline calls.
+allow,R/tools/build_fig2_locus.R,A figure panel builder the pipeline calls.
+allow,R/tools/build_fig2_partition.R,A figure panel builder the pipeline calls.
+allow,R/tools/build_fig2_regulatory.R,A figure panel builder the pipeline calls.
+allow,R/tools/build_fig2_selection.R,A figure panel builder the pipeline calls.
+allow,R/tools/build_fig2_volcano.R,A figure panel builder the pipeline calls.
+allow,R/tools/build_figure7_addon.R,A figure panel builder the pipeline calls.
+allow,R/tools/build_spatial_cohorts.R,A figure panel builder the pipeline calls.
+allow,R/tools/build_spatial_map.R,A figure panel builder the pipeline calls.
+allow,R/tools/build_spatial_neighbors.R,A figure panel builder the pipeline calls.
+allow,R/tools/fig2_common.R,A figure panel builder the pipeline calls.
+allow,R/tools/spatial_map_core.R,A figure panel builder the pipeline calls.
+allow,R/tools/check_static.R,"Static checks, run before any long build."
+allow,R/tools/rebuild_figures.R,Redraws figures from saved objects.
+allow,R/tools/gene_aliases.R,Gene symbol aliases used across scripts.
+allow,R/tools/fetch_prostate_chip_signal.R,"Fetches the primary-prostate ChIP-seq signal, needed to reproduce the regulatory panel."
+allow,R/tools/fetch_erickson_spatial.py,"Fetches the Erickson spatial sections, needed to reproduce the spatial figure."
+allow,R/tools/svg_join_text.py,"Joins figure SVG text into editable sentences. theme_publication.R halts without it, so no figure can be drawn if it is absent."
+allow,config/analysis_settings.yml,Settings only.
+allow,config/display_items.csv,"Figure and table titles. An outline of the claims, no numbers."
+allow,config/immune_state_labels.csv,State labels.
+allow,config/qc_thresholds.csv,"Per-sample thresholds keyed to TU pseudonyms, no clinical field."
+allow,config/tissue_state_labels.csv,State labels.
+allow,config/public_release.csv,This allowlist.
+deny,results/**,"Every result. results_digest covers the cohort table in full: eleven men with age, race, Gleason and stage is a re-identifying cell."
+deny,manuscript/tools/results_digest.md,A results artefact that the manuscript build needs; not analysis code.
+deny,manuscript/tools/results_digest.json,As above.
+deny,manuscript/tools/tables.json,As above.
+deny,metadata/**,Cohort metadata. corrections.md carries hospital accession numbers tied to ages and grades.
+deny,manuscript/**,"The drafts, the .docx versions and manuscript/staged/."
+deny,internal/**,Author working notes.
+deny,reports/**,Pathology reports. They are outside this repository and must stay there.
+deny,data/**,Primary and validation data.
+deny,submission/**,The journal bundle.
+deny,R/47_check_geomx_segments.R,"GeoMx digital spatial profiling. It appears nowhere in the manuscript or the supplementary methods, so it is not among the methods this repository publishes. The work is kept in the working repository."
+deny,R/48_test_geomx_candidates.R,"GeoMx digital spatial profiling. It appears nowhere in the manuscript or the supplementary methods, so it is not among the methods this repository publishes. The work is kept in the working repository."
+deny,R/49_test_geomx_grade.R,"GeoMx digital spatial profiling. It appears nowhere in the manuscript or the supplementary methods, so it is not among the methods this repository publishes. The work is kept in the working repository."
+deny,R/50_test_geomx_compartments.R,"GeoMx digital spatial profiling. It appears nowhere in the manuscript or the supplementary methods, so it is not among the methods this repository publishes. The work is kept in the working repository."
+deny,R/51_test_geomx_grade_spectrum.R,"GeoMx digital spatial profiling. It appears nowhere in the manuscript or the supplementary methods, so it is not among the methods this repository publishes. The work is kept in the working repository."
+deny,R/52_test_geomx_locus_specificity.R,"GeoMx digital spatial profiling. It appears nowhere in the manuscript or the supplementary methods, so it is not among the methods this repository publishes. The work is kept in the working repository."
+deny,R/53_test_geomx_sign.R,"GeoMx digital spatial profiling. It appears nowhere in the manuscript or the supplementary methods, so it is not among the methods this repository publishes. The work is kept in the working repository."
+deny,R/54_check_geomx_channels.R,"GeoMx digital spatial profiling. It appears nowhere in the manuscript or the supplementary methods, so it is not among the methods this repository publishes. The work is kept in the working repository."
+deny,R/functions/geomx.R,"GeoMx digital spatial profiling. It appears nowhere in the manuscript or the supplementary methods, so it is not among the methods this repository publishes. The work is kept in the working repository."
+deny,R/02_inventory_input_files.R,"Input-file inventory. Its source list and column descriptions concern the clinical source files, which are not published, and its only output, metadata/data_manifest.csv, is withheld with the rest of metadata/. The inventory is kept in the working repository."
+deny,R/tools/build_geomx_cores.R,"GeoMx digital spatial profiling. It appears nowhere in the manuscript or the supplementary methods, so it is not among the methods this repository publishes. The work is kept in the working repository."
+deny,R/tools/check_manuscript_numbers.R,"Names 207 claims of the manuscript. It computes the values from result tables rather than storing them, but the claim names alone are a table of contents for findings that are not yet published."
+deny,R/tools/check_display_items.R,"Audits the figure and table registry against the draft. Reveals the display inventory and the legends."
+deny,R/tools/check_result_tables.R,"Audits the result tables, which are themselves withheld."
+deny,R/tools/check_reproducibility.R,"Rebuilds the pipeline and compares every result table. Needs the withheld results to mean anything."
+deny,R/tools/check_release_scope.R,"Defines and checks this scope. It documents what is withheld and why, which is a map of the sensitive material."
+deny,R/tools/assemble_submission.R,"Assembles the journal bundle. Submission machinery, not analysis."
+deny,R/tools/build_author_list.R,"Author names, affiliations and contributions."
+deny,R/tools/build_geo_deposit.R,"Prepares the GEO deposit."
+deny,R/tools/build_submission_manuscript.py,"Assembles the manuscript for submission."
+deny,R/tools/fill_geo_template.py,"Fills the GEO submission workbook."
+deny,R/tools/build_poster.py,"Conference poster."
+deny,R/tools/build_figure_deck.py,"Slide deck of the figures."
+deny,R/tools/build_figure_deck_pptx.py,"As above, PowerPoint output."
+deny,R/tools/secure_objects.R,"Handles the heavy pipeline objects, which are withheld and cannot be published at their size."
+deny,R/tools/build_geomx_adirf_map.R,"Unreferenced GeoMx map builder."
+deny,R/tools/build_spatial_icnv.R,"Unreferenced spatial copy-number builder."
+deny,R/tools/fetch_gpl5175_probe_map.R,"One-off probe-map fetch, unreferenced by the pipeline."
+allow,.gitattributes,Git LFS configuration.
+allow,logs/.gitkeep,Placeholder that keeps an empty directory.
+allow,annotations/**,"Per-spot pathology call on the Kiviaho sections, made for this study and not part of any deposit. The data availability statement promises it with the analysis code. It carries public section names, public GEO barcodes and a grade-group call, and no patient identifier."
+allow,assets/bioicons/**,CC0 icons from Bioicons with PROVENANCE.md beside them. Figure scripts read these.
+deny,deposition/**,"dbGaP submission material. 5a_SubjectPhenotypes_DS.txt is per-subject age, race, Gleason and stage for eleven men, which this repository's own scope document calls re-identifying."
+deny,art/**,"Source art, including AI-generated images and a licensed BioArt archive. Not analysis code, and its licensing is not settled."
+deny,figures/**,"The graphical abstract and its build. It draws findings, so it follows the results out."

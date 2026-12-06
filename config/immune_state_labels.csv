@@ -1,0 +1,6 @@
+cell_type,state,label,canonical_markers,sources
+t_cell,CDK14/IKZF2/PELI1,Regulatory T,CTLA4;IL2RA;IKZF2;FOXP3;TIGIT;CD4;CD8A,hori2003;zheng2021
+t_cell,ITGAE/DAPK2/KLRD1,CD8 tissue-resident memory T,ITGAE;ITGA1;CD69;ZNF683;CD8A;CD4;GZMB;PRF1,kumar2017;zheng2021
+myeloid,GPNMB/APOE/SNTB1,Lipid-associated macrophages,GPNMB;APOE;APOC1;LPL;CD9;SPP1;TREM2;CD163;C1QA;CD68,jaitin2019
+myeloid,KCNIP1/TENM4/USP53,Antigen-presenting macrophages,CD74;HLA-DRA;CIITA;CD163;C1QA;C1QB;CD1C,cheng2021
+myeloid,CLNK/FLT3/ZEB1,Conventional dendritic cells,FLT3;IDO1;BATF3;CD1C;FCER1A;LAMP3;C1QA;CD68;LILRA4,villani2017;cheng2021
